@@ -286,6 +286,9 @@ def count_score_vengeance():
         score[i] = score[i] + sum(hands[i])
         divide_points(i)
         minus_cards(i)
+        while "Lucky 13" in special_hands[i]:
+            special_hands[i].remove("Lucky 13")
+            score[i] = score[i] + 13
         if len(hands[i]) == 7:
             score[i] = score[i] + 15
         hands[i] = []
@@ -449,7 +452,13 @@ def unlucky_seven(player):
 # is a wild card in Flip 7 With a Vengeance; sets their total score to zero unless they get 7 cards
 def zero(player):
     if end_turn != int(number_of_players) and "The Zero" in special_hands[player]:
-        print(players[player], ", you got The Zero. Your total score will equal zero unless you get 7 cards. If you manage to do so, all your cards wil count towards your score. You must pick up every round.")
+        print(players[player], ", remember you have The Zero. Your total score will equal zero unless you get 7 cards. If you manage to do so, all your cards wil count towards your score. You must pick up every round.")
+
+# is a wild card in Flip 7 With a Vengeance; is like a normal 13, but you can have the Lucky 13 and a 13 without busting; it counts towards the Flip 7 Bonus
+def lucky_13(player):
+    if end_turn != int(number_of_players) and "Lucky 13" in special_hands[player]:
+        print("Remember, you have the Lucky 13! You won't bust with this if you have another 13, but will if you get 3, and it counts towards your Flip 7 Bonus!")
+
 
 # forces a player to take just one more card, and then exit for the round
 def just_one_more(player):
@@ -784,6 +793,7 @@ def vengeance_round():
             turn(i)
             unlucky_seven(i)
             just_one_more(i)
+            lucky_13(i)
             flip4(i)
             swap(i)
             steal(i)
