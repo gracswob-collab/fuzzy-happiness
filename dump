@@ -343,10 +343,12 @@ def turn(i):
     print("Would you like to pick up a card,", players[i], "?", "YES or NO?")
     print("This is your current hand:", hands[i]+special_hands[i])
     print("")
+    
     response = input()
     if "The Zero" in special_hands[i]:
         print("Haha you have the Zero so you hafta pick up, regardless of what you want. Hahahhahah.")
         response = "YES"
+        
     if response == "YES":
         add_card(i)
         if game_type == "Flip 7 With a Vengeance":
@@ -354,6 +356,7 @@ def turn(i):
         print("This is your new hand:")
         print(hands[i] + special_hands[i])
         print("")
+        
     elif response == "NO":
         print("You're a wimp.")
         print("This is your loser hand:")
@@ -368,6 +371,7 @@ def turn(i):
             print("This is your current hand:", hands[i]+special_hands[i])
             print("")
             response = input()
+            
             if response == "YES":
                 add_card(i)
                 if game_type == "Flip 7 With a Vengeance":
@@ -376,6 +380,7 @@ def turn(i):
                 print(hands[i]+special_hands[i])
                 print("")
                 break
+                
             if response == "NO":
                 print("You're a wimp.")
                 print("This is your loser hand:")
@@ -505,6 +510,7 @@ def just_one_more(player):
         frices = []
         special_hands[player].remove("Just One More!")
         print(players[player], "who would you like to give another card to? This will be their last card.")
+
         for i in range(0, int(number_of_players)):
             frices.append(i)
 
@@ -582,13 +588,8 @@ def swap(player):
         print(players[player], "what two cards would you like to swap with 2 different players (including yourself)?")
 
         for i in range(0, int(number_of_players)):
-            if hands[i] + special_hands[i] == 0:
+            if len(special_hands[i]) + len(hands[i]) == 0 or (hands[i] + special_hands[i]) == ['DONE']:
                 continue
-            elif hands[i] + special_hands[i] == 1:
-                if hands[i] == 'DONE':
-                    continue
-                else:
-                    frices.append(i)
             else:
                 frices.append(i)
 
@@ -682,9 +683,7 @@ def steal(player):
         print(players[player], "who would you like to steal from?")
 
         for i in range(0, int(number_of_players)):
-            if hands[i] and hands[i][-1] == 'DONE':
-                print("")
-            elif len(special_hands[i]) + len(hands[i]) == 0:
+            if len(special_hands[i]) + len(hands[i]) == 0 or (hands[i] + special_hands[i]) == ['DONE']:
                 continue
             elif i == player:
                 continue
@@ -747,10 +746,16 @@ def discard(player):
         print(players[player], "what player do you think should discard a card?")
 
         for i in range(0, int(number_of_players)):
+            if len(special_hands[i]) + len(hands[i]) == 0 or (hands[i] + special_hands[i]) == ['DONE']:
+                continue
             frices.append(i)
-
+    
         for i in range(0, len(frices)):
             print(i + 1, ".", players[frices[i]], "who has the following cards:", hands[frices[i]] + special_hands[frices[i]])
+
+        if len(frices) == 0:
+            print("There is no one to discard from. This card will be discarded.")
+            return
 
         print("Enter a NUMBER from the list above.")
         frice = input()
@@ -781,28 +786,22 @@ def discard(player):
 
         print("This is your new hand", players[target], ":", hands[target] + special_hands[target])
 
-# this function is called in other functions, and checks if the card added is any of the following
+# this function is called in other functions, and checks if the card added is any of the following and calls the function for it if the player has it
 def check_vengeance_cards(player):
     while end_turn != int(number_of_players) and "Unlucky 7" in special_hands[player]:
         unlucky_seven(player)
         break
-
     while end_turn != int(number_of_players) and "Lucky 13" in special_hands[player]:
         lucky_13(player)
         break
-
     while end_turn != int(number_of_players) and "Just One More!" in special_hands[player]:
         just_one_more(player)
-
     while end_turn != int(number_of_players) and "Flip Four" in special_hands[player]:
         flip4(player)
-
     while end_turn != int(number_of_players) and "Swap" in special_hands[player]:
         swap(player)
-
     while end_turn != int(number_of_players) and "Steal" in special_hands[player]:
         steal(player)
-
     while end_turn != int(number_of_players) and "Discard" in special_hands[player]:
         discard(player)
 
