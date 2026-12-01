@@ -6,6 +6,7 @@ total_score = []
 hands = []
 players = []
 special_hands = []
+unlucky_seven_counter = []
 game_type = ""
 end_turn = 0
 frice = "" #a person who can be selected in wild cards
@@ -13,6 +14,7 @@ frices = [] #a list of anyone who can be selected in wild cards
 frice_two = 0 #used in Flip 7 With a Vengeance
 winner = ""
 number_of_winners = 0
+counter = 0 # used in Vengeance to see how many cards a player has; is used in many functions for various reasons to hold numbers temporarily
 response = "" # the players response to if they want to play the game or not
 rules_one = """Objective:
 
@@ -164,6 +166,7 @@ def new_game():
     global special_hands
     global total_score
     global players
+    global unlucky_seven_counter
 
     print("How many people are playing?(3-18):")
     number_of_players = input()
@@ -195,6 +198,11 @@ def new_game():
     for i in range(0, int(number_of_players)):
        special_hands.append([])
 
+    unlucky_seven_counter = []
+    for i in range(0, int(number_of_players)):
+        unlucky_seven_counter.append(0)
+
+
 # is used in Flip 7, gives the player another chance if they bust
 def second_chance(saved):
     global end_turn
@@ -205,12 +213,12 @@ def second_chance(saved):
 
 # puts a card in a players hand
 def add_card(player):
-    global end_turn, Deck
+    global end_turn, Deck, counter
     if len(Deck) == 0:
         if game_type == "Flip 7":
             Deck = create_deck()
         else:
-            Deck = create_deck_vengeance
+            Deck = create_deck_vengeance()
         print("The cards have run out. A new deck has been created, with", len(Deck), "cards.")
     if isinstance(Deck[0],int) == True:
         hands[int(player)].append(Deck[0])
@@ -224,10 +232,12 @@ def add_card(player):
                 end_turn = end_turn + 1
                 special_hands[player] = []
 
-        if len(hands[int(player)]) >= 7:
-            if hands[int(player)][-1] and hands[int(player)][0] == 'DONE':
-                print("")
-            else:
+        if len(hands[int(player)]) >= 4:
+            counter = special_hands[player].count("Lucky 13")
+            counter = counter + special_hands[player].count("Unlucky 7")
+            counter = counter - hands[player].count("DONE")
+            counter = counter + len(hands[int(player)])
+            if counter >= 7:
                 end_turn = number_of_players
     else:
         special_hands[int(player)].append(Deck[0])
@@ -279,19 +289,28 @@ def divide_points(player):
 
 # counts the total score of every players' hand in Flip 7 With a Vengeance
 def count_score_vengeance():
+    global counter
     print("")
     for i in range(0, int(number_of_players)):
         while "DONE" in hands[i]:
             hands[i].remove("DONE")
-        score[i] = score[i] + sum(hands[i])
-        divide_points(i)
-        minus_cards(i)
-        while "Lucky 13" in special_hands[i]:
-            special_hands[i].remove("Lucky 13")
-            score[i] = score[i] + 13
-        if len(hands[i]) == 7:
-            score[i] = score[i] + 15
+        score[i] = 0
+        counter = special_hands[i].count("Lucky 13")
+        counter = counter + special_hands[i].count("Unlucky 7")
+        counter = counter + len(hands[i])
+        if "The Zero" in special_hands[i] and counter < 7:
+            score[i] = 0
+        else:
+            while "Lucky 13" in special_hands[i]:
+                special_hands[i].remove("Lucky 13")
+                score[i] = score[i] + 13
+            divide_points(i)
+            minus_cards(i)
+            if counter >= 7:
+                score[i] = score[i] + 15
+
         hands[i] = []
+        special_hands[i] = []
         print(players[i], "got", score[i], "points this round.")
         total_score[i] = total_score[i] + score[i]
     print("")
@@ -304,6 +323,7 @@ def count_score():
     for i in range(0, int(number_of_players)):
         while "DONE" in hands[i]:
             hands[i].remove("DONE")
+        score[i] = 0
         score[i] = score[i] + sum(hands[i])
         duble_points(i)
         plus_cards(i)
@@ -329,6 +349,8 @@ def turn(i):
         response = "YES"
     if response == "YES":
         add_card(i)
+        if game_type == "Flip 7 With a Vengeance":
+            check_vengeance_cards(i)
         print("This is your new hand:")
         print(hands[i] + special_hands[i])
         print("")
@@ -348,6 +370,8 @@ def turn(i):
             response = input()
             if response == "YES":
                 add_card(i)
+                if game_type == "Flip 7 With a Vengeance":
+                    check_vengeance_cards(i)
                 print("This is your new hand:")
                 print(hands[i]+special_hands[i])
                 print("")
@@ -443,11 +467,23 @@ def flip3(player):
 
 # is a wild card in Flip 7 With a Vengeance; deletes the players hand
 def unlucky_seven(player):
+    global unlucky_seven_counter, end_turn
     if end_turn != int(number_of_players) and "Unlucky 7" in special_hands[player]:
+        if unlucky_seven_counter[player] >= 1:
+            if unlucky_seven_counter[player] >= 2:
+                hands[player] = ['DONE']
+                special_hands[player] = []
+                end_turn = end_turn + 1
+                print("You got 2 Unlucky 7's and busted. Talk about unlucky ahahahhahaha.")
+                print(players[player], ", this is your new hand:", hands[player] + special_hands[player],
+                      ". I hope you are happy with it.")
+            return
+
         print("You're very unlucky and you got the unlucky 7. haha. All your cards will be discarded.")
         hands[player] = []
         special_hands[player] = ["Unlucky 7"]
         print(players[player], ", this is your new hand ahahahahhahahahahhahaahahah look at how sad it is:", hands[player] + special_hands[player])
+        unlucky_seven_counter[player] += 1
 
 # is a wild card in Flip 7 With a Vengeance; sets their total score to zero unless they get 7 cards
 def zero(player):
@@ -470,10 +506,7 @@ def just_one_more(player):
         special_hands[player].remove("Just One More!")
         print(players[player], "who would you like to give another card to? This will be their last card.")
         for i in range(0, int(number_of_players)):
-            if hands[i] and hands[i][-1] == 'DONE':
-                continue
-            else:
-                frices.append(i)
+            frices.append(i)
 
         for i in range(0, len(frices)):
             print(i + 1, ".", players[frices[i]], "who has the following cards:", hands[frices[i]] + special_hands[frices[i]])
@@ -507,10 +540,7 @@ def flip4(player):
         print(players[player], "who would you like to flip?")
 
         for i in range(0, int(number_of_players)):
-            if hands[i] and hands[i][-1] == 'DONE':
-                continue
-            else:
-                frices.append(i)
+            frices.append(i)
 
         for i in range(0, len(frices)):
             print(i + 1, ".", players[frices[i]], "who has the following cards:", hands[frices[i]] + special_hands[frices[i]])
@@ -528,6 +558,7 @@ def flip4(player):
 
         for i in range(0,4):
             add_card(target)
+            check_vengeance_cards(target)
             if end_turn == number_of_players:
                 break
             if hands[target][0] and hands[target][-1] == 'DONE':
@@ -551,8 +582,13 @@ def swap(player):
         print(players[player], "what two cards would you like to swap with 2 different players (including yourself)?")
 
         for i in range(0, int(number_of_players)):
-            if hands[i] and hands[i][-1] == 'DONE':
+            if hands[i] + special_hands[i] == 0:
                 continue
+            elif hands[i] + special_hands[i] == 1:
+                if hands[i] == 'DONE':
+                    continue
+                else:
+                    frices.append(i)
             else:
                 frices.append(i)
 
@@ -588,8 +624,8 @@ def swap(player):
         if card_one.isdecimal():
             card_one = int(card_one)
 
-        while card_one not in hands[target] and card_one not in special_hands[target]:
-            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot.")
+        while card_one == 'DONE' or (card_one not in hands[target] and card_one not in special_hands[target]):
+            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot. Also, DONE means that they're not in the round and you can't take that card.")
             card_one = input()
             if card_one.isdecimal():
                 card_one = int(card_one)
@@ -599,8 +635,8 @@ def swap(player):
         if card_two.isdecimal():
             card_two = int(card_two)
 
-        while card_two not in hands[target_two] and card_two not in special_hands[target_two]:
-            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot.")
+        while card_two == 'DONE' or (card_two not in hands[target_two] and card_two not in special_hands[target_two]):
+            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot. Also, DONE means that they're not in the round and you can't take that card.")
             card_two = input()
             if card_two.isdecimal():
                 card_two = int(card_two)
@@ -647,7 +683,7 @@ def steal(player):
 
         for i in range(0, int(number_of_players)):
             if hands[i] and hands[i][-1] == 'DONE':
-                continue
+                print("")
             elif len(special_hands[i]) + len(hands[i]) == 0:
                 continue
             elif i == player:
@@ -676,9 +712,9 @@ def steal(player):
         card_one = input()
         if card_one.isdecimal():
             card_one = int(card_one)
-        while card_one not in hands[target] and card_one not in special_hands[target]:
-            print(
-                "You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot.")
+
+        while card_one == "DONE" or (card_one not in hands[target] and card_one not in special_hands[target]):
+            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot. Also, DONE means that they're not in the round and you can't take that card.")
             card_one = input()
             if card_one.isdecimal():
                 card_one = int(card_one)
@@ -711,10 +747,7 @@ def discard(player):
         print(players[player], "what player do you think should discard a card?")
 
         for i in range(0, int(number_of_players)):
-            if hands[i] and hands[i][-1] == 'DONE':
-                continue
-            else:
-                frices.append(i)
+            frices.append(i)
 
         for i in range(0, len(frices)):
             print(i + 1, ".", players[frices[i]], "who has the following cards:", hands[frices[i]] + special_hands[frices[i]])
@@ -735,8 +768,8 @@ def discard(player):
         if card_one.isdecimal():
             card_one = int(card_one)
 
-        while card_one not in hands[target] and card_one not in special_hands[target]:
-            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot.")
+        while card_one == "DONE" or (card_one not in hands[target] and card_one not in special_hands[target]):
+            print("You're an idiot. They either don't have that card or you spelt it wrong or missed capital letter or something. Try again dingot. Also, DONE means that they're not in the round and you can't take that card.")
             card_one = input()
             if card_one.isdecimal():
                 card_one = int(card_one)
@@ -750,6 +783,14 @@ def discard(player):
 
 # this function is called in other functions, and checks if the card added is any of the following
 def check_vengeance_cards(player):
+    while end_turn != int(number_of_players) and "Unlucky 7" in special_hands[player]:
+        unlucky_seven(player)
+        break
+
+    while end_turn != int(number_of_players) and "Lucky 13" in special_hands[player]:
+        lucky_13(player)
+        break
+
     while end_turn != int(number_of_players) and "Just One More!" in special_hands[player]:
         just_one_more(player)
 
@@ -791,13 +832,7 @@ def vengeance_round():
                 print("")
                 continue
             turn(i)
-            unlucky_seven(i)
-            just_one_more(i)
-            lucky_13(i)
-            flip4(i)
-            swap(i)
-            steal(i)
-            discard(i)
+            check_vengeance_cards(i)
             if end_turn == number_of_players:
                 break
     return count_score_vengeance()
@@ -819,7 +854,7 @@ def final_winner():
 
 # runs a normal game of Flip 7
 def normal_game():
-    global end_turn, Deck
+    global end_turn, Deck, unlucky_seven_counter
     Deck = create_deck()
     new_game()
     while max(total_score) < 200:
@@ -830,12 +865,13 @@ def normal_game():
             special_hands[i] = []
             hands[i] = []
             score[i] = 0
+            unlucky_seven_counter[i] = 0
     final_winner()
     print("")
 
 # runs a game of Flip 7 With a Vengeance
 def vengeance_game():
-    global end_turn, Deck
+    global end_turn, Deck, unlucky_seven_counter
     Deck = create_deck_vengeance()
     new_game()
     while max(total_score) < 200:
@@ -846,6 +882,7 @@ def vengeance_game():
             special_hands[i] = []
             hands[i] = []
             score[i] = 0
+            unlucky_seven_counter[i] = 0
     final_winner()
     print("")
 
