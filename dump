@@ -208,6 +208,11 @@ def new_game():
     for i in range(0, int(number_of_players)):
         unlucky_seven_counter.append(0)
 
+def mark_done(player):
+    global end_turn
+    if "DONE" not in hands[player]:
+        hands[player].append("DONE")
+        end_turn += 1
 
 # is used in Flip 7, gives the player another chance if they bust
 def second_chance(saved):
@@ -236,9 +241,9 @@ def add_card(player):
             else:
                 print(players[player], "BUSTED!! You idiot. You got two", hands[player][-1], "'S, and a total hand of:",
                       hands[player] + special_hands[player], ". Your hand is going to be deleted.")
-                hands[player] = ['DONE']
-                end_turn = end_turn + 1
+                hands[player] = []
                 special_hands[player] = []
+                mark_done(player)
 
         if len(hands[int(player)]) >= 4:
             counter = special_hands[player].count("Lucky 13") # these 2 lines of codes are only for Vengeance, and shouldn't affect normal Flip 7
@@ -498,9 +503,9 @@ def unlucky_seven(player):
     if end_turn != int(number_of_players) and "Unlucky 7" in special_hands[player]:
         if unlucky_seven_counter[player] >= 1: # if their hand has already been deleted (the number in the unlucky_seven_counter will be higher than one) it will skip the function
             if end_turn != int(number_of_players) and special_hands[player].count("Unlucky 7") >= 2: # if they get two they will bust
-                hands[player] = ['DONE']
+                hands[player] = []
                 special_hands[player] = []
-                end_turn = end_turn + 1
+                mark_done(player)
                 print("You got 2 Unlucky 7's and busted. Talk about unlucky ahahahhahaha.")
                 print(players[player], ", this is your new hand:", hands[player] + special_hands[player],
                       ". I hope you are happy with it.")
@@ -512,21 +517,6 @@ def unlucky_seven(player):
         print(players[player], ", this is your new hand ahahahahhahahahahhahaahahah look at how sad it is:",
               hands[player] + special_hands[player])
         unlucky_seven_counter[player] += 1
-
-
-# is a wild card in Flip 7 With a Vengeance; sets their total score to zero unless they get 7 cards
-def zero(player):
-    if end_turn != int(number_of_players) and "The Zero" in special_hands[player]:
-        print(players[player],
-              ", remember you have The Zero. Your total score will equal zero unless you get 7 cards. If you manage to do so, all your cards wil count towards your score. You must pick up every round.")
-
-
-# is a wild card in Flip 7 With a Vengeance; is like a normal 13, but you can have the Lucky 13 and a 13 without busting; it counts towards the Flip 7 Bonus
-def lucky_13(player):
-    if end_turn != int(number_of_players) and "Lucky 13" in special_hands[player]:
-        print(
-            "Remember, you have the Lucky 13! You won't bust with this if you have another 13, but will if you get 3, and it counts towards your Flip 7 Bonus!")
-
 
 # forces a player to take just one more card, and then exit for the round
 def just_one_more(player):
@@ -557,12 +547,11 @@ def just_one_more(player):
         target = frices[frice - 1]
 
         add_card(target)
-        check_vengeance_cards(
-            target)  # checks whether the target got a wild card, and if they have one it will call that function
+        check_vengeance_cards(target)  # checks whether the target got a wild card, and if they have one it will call that function
 
         print("This is your new and final hand:", hands[target] + special_hands[target])
-        hands[target] = hands[target] + ['DONE']
-        end_turn = end_turn + 1
+        if "DONE" not in hands[target]:
+            mark_done(target)
 
 
 # is used in Flip 7 With a Vengeance, and adds 4 cards to a players hand
@@ -595,13 +584,12 @@ def flip4(player):
 
         for i in range(0, 4):
             add_card(target)
+            print(hands[target] + special_hands[target])
             check_vengeance_cards(target)
             if end_turn == number_of_players:
                 break
-            if hands[target][0] and hands[target][-1] == 'DONE':
+            if hands[target] and hands[target][-1] == 'DONE':
                 break
-            if i < 4:
-                print(hands[target] + special_hands[target])
 
         print(players[target], "this is your new hand:", hands[target] + special_hands[target])
 
@@ -626,7 +614,7 @@ def swap(player):
             else:
                 frices.append(i)
 
-        if len(frices) == 0:
+        if len(frices) <= 1:
             return print("There is no one to swap a card with. This card will be discarded.")
 
         for i in range(0, len(frices)):
@@ -700,16 +688,16 @@ def swap(player):
         if hands[target].count(card_two) > 1:
             print(players[target], "BUSTED!! You idiot. You had a total hand of:",
                   hands[target] + special_hands[target], ". Your hand is going to be deleted.")
-            hands[target] = ['DONE']
-            end_turn = end_turn + 1
+            hands[target] = []
             special_hands[target] = []
+            mark_done(target)
 
         if hands[target_two].count(card_one) > 1:
             print(players[target_two], "BUSTED!! You idiot. You had a total hand of:",
                   hands[target_two] + special_hands[target_two], ". Your hand is going to be deleted.")
-            hands[target_two] = ['DONE']
-            end_turn = end_turn + 1
+            hands[target_two] = []
             special_hands[target_two] = []
+            mark_done(target_two)
 
 
 # used in Flip 7 With a Vengeance; allows a player to steal a card from someone else
@@ -774,9 +762,9 @@ def steal(player):
         if hands[player].count(card_one) > 1:
             print(players[player], "BUSTED!! You idiot. You had a total hand of:",
                   hands[player] + special_hands[player], ". Your hand is going to be deleted.")
-            hands[player] = ['DONE']
-            end_turn = end_turn + 1
+            hands[player] = []
             special_hands[player] = []
+            mark_done(player)
 
 
 # used in Flip 7 With a Vengeance; allows the holder of the card to discard a card from their hand or someone elses hand
